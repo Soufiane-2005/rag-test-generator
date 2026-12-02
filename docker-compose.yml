@@ -1,0 +1,62 @@
+services:
+  ast-service:
+    image: soufiane200/ast-service:latest
+    container_name: ast-service
+    ports:
+      - "8000:8000"
+    networks:
+      - ast-network
+
+  ast-frontend:
+    image: soufiane200/ast-frontend:latest
+    container_name: ast-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - ast-service
+    networks:
+      - ast-network
+
+  rag-service:
+    build: .
+    container_name: rag-service
+    ports:
+      - "8100:8100"
+    environment:
+      - AST_SERVICE_URL=http://ast-service:8000
+      - LLM_PROVIDER=${LLM_PROVIDER:-mock}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-gemini-2.5-flash}
+      - GEMINI_BASE_URL=${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
+      - GEMINI_EMBEDDING_MODEL=${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      - VECTOR_STORE_PATH=/data/vector_store.json
+      - MAX_ITERATIONS=${MAX_ITERATIONS:-3}
+      - COVERAGE_TARGET=${COVERAGE_TARGET:-90}
+    volumes:
+      - rag-data:/data
+    depends_on:
+      - ast-service
+    networks:
+      - ast-network
+
+  testforge-frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_RAG_API_URL: ${VITE_RAG_API_URL:-http://localhost:8100}
+        VITE_AST_API_URL: ${VITE_AST_API_URL:-http://localhost:8000}
+    container_name: testforge-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - rag-service
+      - ast-service
+    networks:
+      - ast-network
+
+networks:
+  ast-network:
+    driver: bridge
+
+volumes:
+  rag-data:

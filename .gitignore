@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+.env
+vector_store.json
+.coverage
+coverage.json
+htmlcov/
+.mutmut-cache
